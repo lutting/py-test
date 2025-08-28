@@ -2,19 +2,20 @@
 
 ## 📖 项目简介
 
-这是一个基于 Python 的 Web 自动化测试项目，专门为测试"标准版 7.0"Web 应用程序而设计。项目使用了现代化的测试工具栈，包括 Playwright（用于浏览器自动化）和 pytest（用于测试框架），特别适合初级测试工程师和新手开发者学习和使用。
+这是一个基于 Python 的 Web 自动化测试项目，专门为测试"标准版 7.0"Web 应用程序而设计。项目使用了现代化的测试工具栈，包括 Selenium WebDriver（用于浏览器自动化）和 pytest（用于测试框架），特别适合初级测试工程师和新手开发者学习和使用。
 
 ### 🎯 项目目的
 
 - 提供一个完整的 Web 自动化测试解决方案
-- 演示如何使用 Playwright 进行浏览器自动化测试
+- 演示如何使用 Selenium WebDriver 进行浏览器自动化测试
 - 展示测试最佳实践，包括会话管理和测试数据复用
 - 为团队提供可维护和可扩展的测试框架
 
 ## 🛠️ 技术栈
 
 - **Python 3.13+**: 编程语言
-- **Playwright**: 现代化的浏览器自动化工具
+- **Selenium WebDriver**: 成熟稳定的浏览器自动化工具
+- **webdriver-manager**: 自动管理浏览器驱动程序
 - **pytest**: Python 测试框架
 - **uv**: 快速的 Python 包管理器
 
@@ -40,8 +41,8 @@ uv sync
 cp .env.example .env
 # 编辑 .env 文件，设置 TEST_USERNAME 和 TEST_PASSWORD
 
-# 4. 安装浏览器
-uv run playwright install chromium
+# 4. 浏览器驱动会自动下载
+# webdriver-manager 会自动下载和管理 Chrome 驱动
 
 # 5. 运行测试
 uv run pytest -v
@@ -88,11 +89,11 @@ cp .env.example .env
 
 **重要**: `.env` 文件包含敏感信息，已被添加到 `.gitignore` 中，不会被提交到版本控制系统。
 
-### 步骤 4: 安装 Playwright 浏览器
+### 步骤 4: 浏览器驱动管理
 
 ```bash
-# 激活虚拟环境并安装浏览器
-uv run playwright install chromium
+# webdriver-manager 会自动下载和管理浏览器驱动
+# 无需手动安装，首次运行测试时会自动下载 Chrome 驱动
 ```
 
 ## 📁 项目结构
@@ -107,15 +108,17 @@ py-test/
 ├── .env.example                # 环境变量示例文件
 ├── .env                        # 环境变量配置文件（需要手动创建）
 ├── pytest/                    # 测试文件目录
-│   └── test_playwright.py     # 主要测试用例
+│   └── test_selenium.py       # 主要测试用例
+├── selenium_helper.py         # Selenium WebDriver 辅助模块
 └── __pycache__/               # Python 缓存文件（自动生成）
 ```
 
 ### 主要文件说明
 
 - **`config.py`**: 配置管理模块，从环境变量读取敏感信息
-- **`conftest.py`**: pytest 配置和共享的测试装置（fixtures），如浏览器实例、登录会话等
-- **`pytest/test_playwright.py`**: 包含具体的测试用例，测试 Web 应用的各种功能
+- **`conftest.py`**: pytest 配置和共享的测试装置（fixtures），如浏览器驱动实例、登录会话等
+- **`pytest/test_selenium.py`**: 包含具体的测试用例，测试 Web 应用的各种功能
+- **`selenium_helper.py`**: Selenium WebDriver 辅助模块，提供浏览器管理和常用操作
 - **`pyproject.toml`**: 项目配置文件，定义了依赖关系和项目元数据
 - **`.env.example`**: 环境变量示例文件，展示需要配置的变量
 - **`.env`**: 实际的环境变量配置文件（需要手动创建，包含敏感信息）
@@ -139,10 +142,10 @@ uv run pytest -s
 
 ```bash
 # 运行特定测试文件
-uv run pytest pytest/test_playwright.py
+uv run pytest pytest/test_selenium.py
 
 # 运行特定测试方法
-uv run pytest pytest/test_playwright.py::TestWebApplicationComplete::test_login_verification
+uv run pytest pytest/test_selenium.py::TestWebApplicationComplete::test_login_verification
 
 # 运行包含特定关键词的测试
 uv run pytest -k "login"
@@ -183,10 +186,10 @@ uv run pytest --durations=10
 
 项目使用了几个重要的测试装置（fixtures）来优化测试性能：
 
-1. **`browser`**: 会话级别的浏览器实例，在所有测试中共享
-2. **`authenticated_context`**: 预先登录的浏览器上下文，避免每个测试都重新登录
-3. **`page`**: 函数级别的页面实例
-4. **`logged_in_page`**: 已登录状态的页面实例
+1. **`browser`**: 会话级别的浏览器驱动实例，在所有测试中共享
+2. **`authenticated_driver`**: 预先登录的浏览器驱动，避免每个测试都重新登录
+3. **`page`**: 函数级别的驱动实例
+4. **`logged_in_page`**: 已登录状态的驱动实例
 
 ### 环境变量配置
 
@@ -245,15 +248,16 @@ export TEST_USERNAME=your_username
 export TEST_PASSWORD=your_password
 ```
 
-### 问题 2: 浏览器启动失败
+### 问题 2: 浏览器驱动问题
 
-**错误信息**: `playwright._impl._api_types.Error: Executable doesn't exist`
+**错误信息**: `WebDriverException: 'chromedriver' executable needs to be in PATH`
 
 **解决方案**:
 
 ```bash
-# 重新安装 Playwright 浏览器
-uv run playwright install chromium
+# webdriver-manager 会自动处理驱动下载
+# 如果遇到问题，可以清理缓存重新下载
+rm -rf ~/.wdm
 ```
 
 ### 问题 2: 配置文件权限问题
@@ -310,28 +314,30 @@ uv sync --reinstall
 
 ```python
 import pytest
-from playwright.sync_api import Page
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium_helper import webdriver_manager
 
 class TestNewFeature:
-    def test_new_functionality(self, logged_in_page: Page):
+    def test_new_functionality(self, logged_in_page: webdriver.Chrome):
         """测试新功能"""
         # 导航到目标页面
-        logged_in_page.goto("目标URL")
+        logged_in_page.get("目标URL")
 
         # 查找页面元素
-        element = logged_in_page.locator("选择器")
+        element = logged_in_page.find_element(By.CSS_SELECTOR, "选择器")
 
         # 执行操作
         element.click()
 
         # 验证结果
-        assert element.is_visible()
+        assert element.is_displayed()
 ```
 
 ### 最佳实践
 
 1. **使用描述性的测试名称**: 测试名称应该清楚地说明测试的目的
-2. **添加适当的等待**: 使用 `wait_for_timeout()` 或 `wait_for_selector()` 确保页面加载完成
+2. **添加适当的等待**: 使用 `WebDriverWait` 和 `expected_conditions` 确保页面加载完成
 3. **使用可靠的选择器**: 优先使用 ID、data-testid 等稳定的选择器
 4. **添加断言验证**: 每个测试都应该包含明确的断言来验证预期结果
 5. **保持测试独立**: 每个测试应该能够独立运行，不依赖其他测试的状态
